@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kalimba</title>
+<meta name="claude:search" content="An interactive 42-key kalimba (thumb piano) from C3 to F6 on a red wood body with cream tines. Play it with the keyboard, tap the tines, or press Enter to strum every key.">
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f5f1ea;
+    --fg: #3b2a26;
+    --muted: #7a6a64;
+    --wood-hi: #9a3434;
+    --wood: #7d2427;
+    --wood-lo: #5a1719;
+    --tine-hi: #fbf7ec;
+    --tine-mid: #e6dcc2;
+    --tine-lo: #b9ab88;
+    --accent: #c9a24a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #15100f;
+      --fg: #efe6dc;
+      --muted: #a79a92;
+      --accent: #d8b35c;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #15100f;
+    --fg: #efe6dc;
+    --muted: #a79a92;
+    --accent: #d8b35c;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: max(20px, env(safe-area-inset-top, 0px)) 12px max(20px, env(safe-area-inset-bottom, 0px));
+  }
+
+  h1 { font-size: 1.4rem; font-weight: 600; margin: 0 0 4px; }
+  .hint { color: var(--muted); font-size: 0.9rem; margin: 0 0 22px; text-align: center; }
+
+  /* ---- Body ---------------------------------------------------------- */
+  .kalimba {
+    position: relative;
+    width: 400px;
+    max-width: 100%;
+    padding: 46px 16px 70px;
+    border-radius: 10px 10px 40px 40px / 10px 10px 60px 60px;
+    background:
+      linear-gradient(90deg, rgba(0,0,0,0.12), transparent 10%, transparent 90%, rgba(0,0,0,0.12)),
+      linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 55%, var(--wood-lo) 100%);
+    box-shadow: 0 14px 34px rgba(0,0,0,0.35), inset 0 2px 0 rgba(255,255,255,0.12);
+    overflow: hidden;
+  }
+  .kalimba::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      172deg,
+      rgba(40,0,0,0) 0px,
+      rgba(40,0,0,0) 12px,
+      rgba(40,0,0,0.10) 13px,
+      rgba(40,0,0,0) 16px
+    );
+    pointer-events: none;
+  }
+
+  /* Clamp rod across the top of the tines */
+  .rod {
+    height: 10px;
+    margin: 0 -4px 6px;
+    border-radius: 5px;
+    background: linear-gradient(180deg, #ffffff 0%, #c9c2b0 50%, #7f7866 100%);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+  }
+
+  .tines {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    height: 230px;
+  }
+  .tine {
+    all: unset;
+    flex: 0 0 auto;
+    width: 6px;
+    border-radius: 2px 2px 999px 999px;
+    background: linear-gradient(90deg, var(--tine-lo), var(--tine-hi) 45%, var(--tine-mid));
+    box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transform-origin: top center;
+  }
+  .tine:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .tine.hit { animation: twang 0.3s ease-out; }
+  .tine.active { filter: brightness(1.2); }
+  .tine.bound::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -12px;
+    width: 4px;
+    height: 4px;
+    margin-left: -2px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  /* Gold inlay dots */
+  .inlay {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 28px;
+  }
+  .inlay span {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0.8;
+  }
+
+  .legend {
+    margin-top: 22px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-align: center;
+    line-height: 1.6;
+    max-width: 400px;
+  }
+
+  @keyframes twang {
+    0%   { transform: translateX(0) rotate(0deg); }
+    20%  { transform: translateX(-1.5px) rotate(-0.8deg); }
+    40%  { transform: translateX(1.5px) rotate(0.8deg); }
+    60%  { transform: translateX(-1px) rotate(-0.4deg); }
+    80%  { transform: translateX(0.5px) rotate(0.2deg); }
+    100% { transform: translateX(0) rotate(0deg); }
+  }
+</style>
+</head>
+<body>
+  <h1>Kalimba</h1>
+  <p class="hint">Press the keys on your keyboard, tap a tine, or press Enter to strum them all.</p>
+
+  <div class="kalimba" id="kalimba">
+    <div class="rod"></div>
+    <div class="tines" id="tines"></div>
+    <div class="inlay"><span></span><span></span><span></span></div>
+  </div>
+
+  <p class="legend" id="legend"></p>
+
+<script>
+  // ---- Notes --------------------------------------------------------------
+  // 42 keys from C3 to F6. Pitches are equal temperament (A4 = 440 Hz).
+  const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const NOTES = [];
+  for (let i = 0; i < 42; i++) {
+    const midi = 48 + i;                       // C3 = 48
+    NOTES.push({
+      name: NOTE_NAMES[midi % 12] + (Math.floor(midi / 12) - 1),
+      freq: 440 * Math.pow(2, (midi - 69) / 12),
+    });
+  }
+
+  // ---- Keybinds -----------------------------------------------------------
+  // Add more keys later: key = keyboard key (lowercase), note = a note name
+  // from the list above. Any tine without a keybind is still playable by tap/click.
+  const KEYBINDS = [
+    { key: "b", note: "C4"  },
+    { key: "v", note: "D4"  },
+    { key: "n", note: "E4"  },
+    { key: "c", note: "F4"  },
+    { key: "m", note: "G4"  },
+    { key: "x", note: "A4"  },
+    { key: ",", note: "B4"  },
+    { key: "f", note: "C5"  },
+  ];
+
+  const indexByNote = new Map(NOTES.map((n, i) => [n.name, i]));
+  const indexByKey = new Map(KEYBINDS.map(k => [k.key, indexByNote.get(k.note)]));
+  const boundIndexes = new Set(indexByKey.values());
+
+  // ---- Build tines --------------------------------------------------------
+  const tinesEl = document.getElementById("tines");
+  const legendEl = document.getElementById("legend");
+  const tineEls = [];
+
+  for (let i = 0; i < NOTES.length; i++) {
+    // Tines are longer toward the middle of the range, shorter at the ends.
+    const len = 120 + Math.round(110 * Math.sin((Math.PI * (i + 0.5)) / NOTES.length));
+
+    const el = document.createElement("button");
+    el.className = "tine" + (boundIndexes.has(i) ? " bound" : "");
+    el.style.height = len + "px";
+    el.title = NOTES[i].name;
+    el.setAttribute("aria-label", "Note " + NOTES[i].name);
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      press(i);
+    });
+    tinesEl.appendChild(el);
+    tineEls.push(el);
+  }
+
+  legendEl.textContent = KEYBINDS.map(k =>
+    (k.key === "," ? "," : k.key.toUpperCase()) + " = " + k.note
+  ).join("  ·  ") + "  ·  Enter = strum all";
+
+  // ---- Sound --------------------------------------------------------------
+  let audioCtx = null;
+  let bus = null; // master limiter so many notes at once don't clip or cut out
+
+  function getCtx() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      bus = audioCtx.createDynamicsCompressor();
+      bus.threshold.value = -12;
+      bus.knee.value = 10;
+      bus.ratio.value = 8;
+      bus.attack.value = 0.002;
+      bus.release.value = 0.25;
+      bus.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function pluck(freq, vol) {
+    const ctx = getCtx();
+    const now = ctx.currentTime;
+    const partials = [
+      { mult: 1,   amp: 0.35, decay: 2.2 },
+      { mult: 2,   amp: 0.10, decay: 1.2 },
+      { mult: 3,   amp: 0.04, decay: 0.7 },
+      { mult: 4.1, amp: 0.02, decay: 0.4 },
+    ];
+    partials.forEach(p => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq * p.mult;
+      const peak = Math.max(0.0002, p.amp * vol);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(peak, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+      osc.connect(gain);
+      gain.connect(bus);
+      osc.start(now);
+      osc.stop(now + p.decay + 0.05);
+      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+    });
+  }
+
+  // ---- Interaction --------------------------------------------------------
+  function press(i, vol = 1) {
+    pluck(NOTES[i].freq, vol);
+    const el = tineEls[i];
+    el.classList.remove("hit");
+    void el.offsetWidth; // restart the animation
+    el.classList.add("hit", "active");
+    setTimeout(() => el.classList.remove("active"), 120);
+  }
+
+  // Enter strums every tine from low to high.
+  function strumAll() {
+    NOTES.forEach((_, i) => press(i, 0.5));
+  }
+
+  const held = new Set();
+
+  window.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (e.key === "Enter") {
+      e.preventDefault();
+      if (e.repeat || held.has("Enter")) return;
+      held.add("Enter");
+      strumAll();
+      return;
+    }
+
+    const k = e.key.toLowerCase();
+    if (!indexByKey.has(k)) return;
+    e.preventDefault();
+    if (e.repeat || held.has(k)) return;
+    held.add(k);
+    press(indexByKey.get(k));
+  });
+
+  window.addEventListener("keyup", (e) => {
+    held.delete(e.key === "Enter" ? "Enter" : e.key.toLowerCase());
+  });
+
+  window.addEventListener("blur", () => held.clear());
+</script>
+</body>
+</html>
